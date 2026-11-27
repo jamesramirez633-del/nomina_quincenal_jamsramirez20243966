@@ -85,5 +85,6 @@ Lenguaje de programación: C#.
 
 Entorno de desarrollo: Visual Studio 2026.
 
+<img width="1600" height="760" alt="WhatsApp Image 2026-11-27 at 00 12 58" src="https://github.com/user-attachments/assets/0270e6a7-1793-48d1-9faf-6dd59d9c625e" />
 
 
