@@ -1,0 +1,260 @@
+using System;
+
+using System.Windows.Forms;
+using System.Globalization;
+namespace practica_2__segundo_parcial
+{
+    public partial class Form1 : Form
+    {
+        // CONSTANTES
+        const int HORAS_REGULARES = 88;
+        const decimal FACTOR_EXTRA = 1.35m;
+        const decimal INCENTIVO = 1500m;
+        const decimal AFP = 0.0287m;
+        const decimal SFS = 0.0304m;
+
+        // ACUMULADORES
+        decimal totalBruto = 0;
+        decimal totalDeducciones = 0;
+        decimal totalNeto = 0;
+        int cantidadEmpleados = 0;
+
+        // CONSTRUCTOR
+        public Form1()
+        {
+            InitializeComponent();
+
+            // Cargar los cargos
+            cmbCargo.Items.Clear();
+            cmbCargo.Items.Add("Auxiliar");
+            cmbCargo.Items.Add("Técnico");
+            cmbCargo.Items.Add("Supervisor");
+            cmbCargo.Items.Add("Gerente");
+
+            // Valores iniciales
+            rdbFijo.Checked = true;
+            lblEmpleados.Text = "0";
+            lblBruto.Text = "RD$ 0.00";
+            lblDeducciones.Text = "RD$ 0.00";
+            lblNeto.Text = "RD$ 0.00";
+
+            // Conectar los eventos sin duplicarlos
+            btnRegistrar.Click -= btnRegistrar_Click;
+            btnRegistrar.Click += btnRegistrar_Click;
+
+            btnResumen.Click -= btnResumen_Click;
+            btnResumen.Click += btnResumen_Click;
+
+            btnLimpiar.Click -= btnLimpiar_Click;
+            btnLimpiar.Click += btnLimpiar_Click;
+
+            btnSalir.Click -= btnSalir_Click;
+            btnSalir.Click += btnSalir_Click;
+
+            listNomina.Items.Clear();
+        }
+
+        // 1. BOTON REGISTRAR EMPLEADO
+        private void btnRegistrar_Click(object sender, EventArgs e)
+        {
+            string nombre = txtEmpleado.Text.Trim();
+
+            // Validar nombre
+            if (string.IsNullOrWhiteSpace(nombre))
+            {
+                MessageBox.Show("Ingrese el nombre del empleado.");
+                txtEmpleado.Focus();
+                return;
+            }
+
+            // Validar contrato
+            if (!rdbFijo.Checked && !rdbTemporal.Checked)
+            {
+                MessageBox.Show("Seleccione el tipo de contrato.");
+                return;
+            }
+
+            // Validar cargo
+            if (cmbCargo.SelectedIndex == -1)
+            {
+                MessageBox.Show("Seleccione un cargo.");
+                return;
+            }
+
+            // Validar horas
+            int horas;
+
+            if (!int.TryParse(txtHoras.Text.Trim(), out horas))
+            {
+                MessageBox.Show("Ingrese una cantidad de horas válida.");
+                txtHoras.Focus();
+                return;
+            }
+
+            if (horas < 1 || horas > 120)
+            {
+                MessageBox.Show("Las horas deben estar entre 1 y 120.");
+                txtHoras.Focus();
+                return;
+            }
+
+            // Obtener tarifa
+            decimal tarifa = 0;
+
+            switch (cmbCargo.Text)
+            {
+                case "Auxiliar":
+                    tarifa = 180m;
+                    break;
+
+                case "Técnico":
+                    tarifa = 250m;
+                    break;
+
+                case "Supervisor":
+                    tarifa = 350m;
+                    break;
+
+                case "Gerente":
+                    tarifa = 500m;
+                    break;
+            }
+
+            // Calcular horas regulares
+            int horasRegulares = Math.Min(horas, HORAS_REGULARES);
+
+            decimal salarioRegular = horasRegulares * tarifa;
+
+            // Calcular horas extras
+            int horasExtras = Math.Max(0, horas - HORAS_REGULARES);
+
+            decimal pagoExtra = horasExtras * tarifa * FACTOR_EXTRA;
+
+            // Incentivo de transporte
+            decimal incentivo = 0;
+
+            if (chkTransporte.Checked)
+            {
+                incentivo = INCENTIVO;
+            }
+
+            // Calcular bruto
+            decimal bruto = salarioRegular + pagoExtra + incentivo;
+
+            // Calcular deducciones
+            decimal deducciones = 0;
+
+            if (rdbFijo.Checked)
+            {
+                deducciones = (salarioRegular + pagoExtra) * (AFP + SFS);
+            }
+
+            // Calcular neto
+            decimal neto = bruto - deducciones;
+
+            // Acumular los resultados
+            totalBruto += bruto;
+            totalDeducciones += deducciones;
+            totalNeto += neto;
+
+            cantidadEmpleados++;
+
+            // Agregar a la lista
+            listNomina.Items.Add(
+                nombre + " - " + cmbCargo.Text +
+                " - " + Formatear(neto)
+            );
+
+            MessageBox.Show(
+                "Empleado registrado correctamente.\n\n" +
+                "Salario bruto: " + Formatear(bruto) + "\n" +
+                "Deducciones: " + Formatear(deducciones) + "\n" +
+                "Salario neto: " + Formatear(neto)
+            );
+
+            // Limpiar los datos de entrada
+            txtEmpleado.Clear();
+            txtHoras.Clear();
+            cmbCargo.SelectedIndex = -1;
+            chkTransporte.Checked = false;
+            rdbFijo.Checked = true;
+
+            txtEmpleado.Focus();
+        }
+
+        // 2. BOTON MOSTRAR RESUMEN
+        private void btnResumen_Click(object sender, EventArgs e)
+        {
+            if (cantidadEmpleados == 0)
+            {
+                MessageBox.Show("No hay empleados registrados.");
+                return;
+            }
+
+            lblEmpleados.Text = cantidadEmpleados.ToString();
+
+            lblBruto.Text = Formatear(totalBruto);
+
+            lblDeducciones.Text = Formatear(totalDeducciones);
+
+            lblNeto.Text = Formatear(totalNeto);
+
+            MessageBox.Show(
+                "RESUMEN DE NOMINA\n\n" +
+                "Empleados registrados: " + cantidadEmpleados + "\n" +
+                "Total bruto: " + Formatear(totalBruto) + "\n" +
+                "Total deducciones: " + Formatear(totalDeducciones) + "\n" +
+                "Total neto: " + Formatear(totalNeto)
+            );
+        }
+
+        // 3. BOTON LIMPIAR
+        private void btnLimpiar_Click(object sender, EventArgs e)
+        {
+            txtEmpleado.Clear();
+            txtHoras.Clear();
+
+            cmbCargo.SelectedIndex = -1;
+
+            rdbFijo.Checked = true;
+            chkTransporte.Checked = false;
+
+            listNomina.Items.Clear();
+
+            totalBruto = 0;
+            totalDeducciones = 0;
+            totalNeto = 0;
+            cantidadEmpleados = 0;
+
+            lblEmpleados.Text = "0";
+            lblBruto.Text = "RD$ 0.00";
+            lblDeducciones.Text = "RD$ 0.00";
+            lblNeto.Text = "RD$ 0.00";
+
+            MessageBox.Show("Formulario limpiado correctamente.");
+        }
+
+        // 4. BOTON SALIR
+        private void btnSalir_Click(object sender, EventArgs e)
+        {
+            DialogResult respuesta = MessageBox.Show(
+                "¿Está seguro de que desea salir?",
+                "Confirmar salida",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (respuesta == DialogResult.Yes)
+            {
+                Application.Exit();
+            }
+        }
+
+        // METODO PARA FORMATEAR DINERO
+        private string Formatear(decimal cantidad)
+        {
+            return "RD$ " +
+                cantidad.ToString("N2", CultureInfo.InvariantCulture);
+        }
+    }
+}
